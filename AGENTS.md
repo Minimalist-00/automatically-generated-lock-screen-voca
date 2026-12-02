@@ -18,7 +18,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
   - `TTSButton.tsx` : 音声読み上げボタン。
   - `PasteButton.tsx` : クリップボードからのペーストを容易にし、完了時にチェックマークへと変わるマイクロインタラクション付きのボタン。
   - `WordEditModal.tsx` : 単語・フレーズ・メモ・タグを編集するためのモーダル。
-  - `TagInput.tsx` : チップ形式でタグの入力・サジェスト・追加・削除を行える共通インプット。
+  - `TagInput.tsx` : チップ形式でタグの入力・サジェスト・追加・削除を行える共通インプット（親フォームのEnter暗黙送信を防ぐため `form="tag-input-no-submit"` を付与）。
+  - `QuickAddFAB.tsx` : Multi Magic（Magic Note Dump）に一本化された単語追加モーダルと右下のフローティング `+` ボタン。アプリ初期表示時に自動オープンする。
+  - `SortableWordItem.tsx` : Library画面の単語カード。上部（ハンドル・チェック・単語・TTS・品詞）、中部（単語左端揃えのメモ）、下部フッター行（左: 折り返し対応タグ一覧 / 右: アクションアイコン群）のスマホ最適化レイアウト。
 - **グローバルスタイル・デザインルール**: `src/app/globals.css`
   - 色の定義（CSS変数）、共通のボタンスタイル（`.cute-btn`など）、フォント設定などが一元管理されています。
 
@@ -70,7 +72,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **設定画面 (`/settings`)**
   - アプリケーション全体の各種設定。
 - **グローバル機能 (全画面共通)**
-  - **クイック追加機能** (`QuickAddFAB.tsx`): どの画面からでも思いついた時に素早く単語を登録できるフローティングボタン。
+  - **クイック追加機能** (`QuickAddFAB.tsx`): アプリ起動時に自動で開く Multi Magic（Magic Note Dump）一本化の単語追加モーダル。閉じた後も右下のフローティング `+` ボタンからいつでも再表示可能。
 
 ## 5. データベースの更新・マイグレーションについて
 

@@ -63,10 +63,15 @@ export default function Home() {
       setSelectedWords([]);
     }
 
-    // Load selected wallpaper
+    // Load selected wallpaper (clear legacy dead Supabase URLs automatically)
     const savedWallpaper = localStorage.getItem('selectedWallpaper');
     if (savedWallpaper !== null) {
-      setWallpaperUrl(savedWallpaper);
+      if (savedWallpaper.includes('supabase.co')) {
+        localStorage.removeItem('selectedWallpaper');
+        setWallpaperUrl('');
+      } else {
+        setWallpaperUrl(savedWallpaper);
+      }
     }
 
     // Load goal settings

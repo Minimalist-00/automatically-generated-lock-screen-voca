@@ -28,7 +28,10 @@ export default function TagInput({ tags, onChange, availableTags, disabled = fal
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      handleAddTag(input);
+      e.stopPropagation();
+      if (!e.nativeEvent.isComposing) {
+        handleAddTag(input);
+      }
     } else if (e.key === 'Backspace' && input === '' && tags.length > 0) {
       handleRemoveTag(tags[tags.length - 1]);
     }
@@ -82,6 +85,7 @@ export default function TagInput({ tags, onChange, availableTags, disabled = fal
         <input
           ref={inputRef}
           type="text"
+          form="tag-input-no-submit"
           value={input}
           onChange={(e) => {
             setInput(e.target.value);

@@ -66,36 +66,7 @@ export default function WallpaperCanvas({ words, wallpaperUrl, goalDeadline, goa
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Failed to get canvas context');
 
-      if (isImageUrl(wallpaperUrl)) {
-        const bgImg = new Image();
-        bgImg.crossOrigin = 'anonymous';
-        bgImg.src = wallpaperUrl!;
-        await new Promise((resolve, reject) => {
-          bgImg.onload = resolve;
-          bgImg.onerror = reject;
-        });
-
-        // object-fit: cover に相当する描画
-        const imgRatio = bgImg.width / bgImg.height;
-        const canvasRatio = canvas.width / canvas.height;
-        let drawWidth, drawHeight, offsetX, offsetY;
-
-        if (imgRatio > canvasRatio) {
-          drawHeight = canvas.height;
-          drawWidth = bgImg.width * (canvas.height / bgImg.height);
-          offsetX = (canvas.width - drawWidth) / 2;
-          offsetY = 0;
-        } else {
-          drawWidth = canvas.width;
-          drawHeight = bgImg.height * (canvas.width / bgImg.width);
-          offsetX = 0;
-          offsetY = (canvas.height - drawHeight) / 2;
-        }
-        ctx.drawImage(bgImg, offsetX, offsetY, drawWidth, drawHeight);
-      } else if (wallpaperUrl) {
-        ctx.fillStyle = wallpaperUrl;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      } else {
+      const drawDefaultGradient = () => {
         const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
         gradient.addColorStop(0, 'rgba(209, 234, 229, 0.6)');
         gradient.addColorStop(0.5, 'rgba(198, 231, 225, 0.6)');
@@ -104,6 +75,44 @@ export default function WallpaperCanvas({ words, wallpaperUrl, goalDeadline, goa
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+      };
+
+      if (isImageUrl(wallpaperUrl)) {
+        try {
+          const bgImg = new Image();
+          bgImg.crossOrigin = 'anonymous';
+          bgImg.src = wallpaperUrl!;
+          await new Promise((resolve, reject) => {
+            bgImg.onload = resolve;
+            bgImg.onerror = reject;
+          });
+
+          // object-fit: cover に相当する描画
+          const imgRatio = bgImg.width / bgImg.height;
+          const canvasRatio = canvas.width / canvas.height;
+          let drawWidth, drawHeight, offsetX, offsetY;
+
+          if (imgRatio > canvasRatio) {
+            drawHeight = canvas.height;
+            drawWidth = bgImg.width * (canvas.height / bgImg.height);
+            offsetX = (canvas.width - drawWidth) / 2;
+            offsetY = 0;
+          } else {
+            drawWidth = canvas.width;
+            drawHeight = bgImg.height * (canvas.width / bgImg.width);
+            offsetX = 0;
+            offsetY = (canvas.height - drawHeight) / 2;
+          }
+          ctx.drawImage(bgImg, offsetX, offsetY, drawWidth, drawHeight);
+        } catch (bgErr) {
+          console.warn('Failed to load background wallpaper image, falling back to default gradient:', bgErr);
+          drawDefaultGradient();
+        }
+      } else if (wallpaperUrl) {
+        ctx.fillStyle = wallpaperUrl;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      } else {
+        drawDefaultGradient();
       }
 
       // 前景（キャプチャしたテキストとカード）を描画

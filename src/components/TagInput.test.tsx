@@ -65,4 +65,23 @@ describe('TagInput', () => {
 
     expect(defaultProps.onChange).toHaveBeenCalledWith(['react', 'nextjs', 'typescript']);
   });
+
+  it('detaches input from parent form implicit submission so Enter adds tags without submitting the form', () => {
+    const onSubmit = jest.fn((e) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <TagInput {...defaultProps} />
+        <button type="submit">Submit</button>
+      </form>
+    );
+
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveAttribute('form', 'tag-input-no-submit');
+
+    fireEvent.change(input, { target: { value: 'Daily' } });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+
+    expect(defaultProps.onChange).toHaveBeenCalledWith(['react', 'nextjs', 'Daily']);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });
