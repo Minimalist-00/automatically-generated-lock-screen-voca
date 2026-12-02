@@ -178,7 +178,7 @@ export default function QuickAddFAB() {
   return (
     <div
       data-testid="quick-add-backdrop"
-      className="fixed inset-x-0 top-[60px] bottom-0 bg-black/15 z-40 flex items-start sm:items-center justify-center px-4 pt-6 pb-4 sm:p-6"
+      className="fixed inset-x-0 top-[60px] bottom-0 bg-black/15 z-40 flex items-center justify-center px-4 py-7 sm:p-8"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
@@ -187,7 +187,7 @@ export default function QuickAddFAB() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-add-modal-title"
-        className="bg-background w-full max-w-xl rounded-[24px] shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 duration-200 max-h-[calc(100dvh-96px)] flex flex-col relative overflow-hidden"
+        className="bg-background w-full max-w-xl rounded-[24px] shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 duration-200 max-h-[calc(100dvh-116px)] flex flex-col relative overflow-hidden"
       >
         {/* Pinned Header */}
         <div className="flex justify-between items-center px-5 sm:px-6 py-3.5 border-b border-black/5 shrink-0 bg-white/70 backdrop-blur-md">
