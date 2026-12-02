@@ -97,9 +97,7 @@ describe('QuickAddFAB', () => {
       target: { value: 'resilient 回復力のある' },
     });
 
-    // Select an existing tag suggestion via TagInput
-    const tagInput = screen.getByPlaceholderText('Add tags...');
-    fireEvent.focus(tagInput);
+    // Select an existing tag suggestion via TagInput (visible immediately as quick-pick pill)
     fireEvent.mouseDown(screen.getByText('TOEIC'));
 
     // Submit
@@ -169,7 +167,7 @@ describe('QuickAddFAB', () => {
       target: { value: 'ubiquitous どこにでもある\ncandid 率直な' },
     });
 
-    const tagInput = screen.getByPlaceholderText('Add tags...');
+    const tagInput = screen.getByPlaceholderText('Search or create tag...');
     fireEvent.change(tagInput, { target: { value: 'TestMulti' } });
     fireEvent.keyDown(tagInput, { key: 'Enter', code: 'Enter' });
     fireEvent.change(tagInput, { target: { value: 'Daily' } });

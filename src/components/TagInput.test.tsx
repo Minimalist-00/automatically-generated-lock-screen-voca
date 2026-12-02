@@ -6,7 +6,7 @@ describe('TagInput', () => {
   const defaultProps = {
     tags: ['react', 'nextjs'],
     onChange: jest.fn(),
-    availableTags: ['react', 'nextjs', 'typescript', 'tailwind'],
+    availableTags: ['daily', 'react', 'nextjs', 'typescript', 'tailwind', 'Dylan'],
     disabled: false,
   };
 
@@ -14,26 +14,53 @@ describe('TagInput', () => {
     jest.clearAllMocks();
   });
 
-  it('renders existing tags', () => {
+  it('renders selected tags and shows unselected available tags immediately as quick-pick pills', () => {
     render(<TagInput {...defaultProps} />);
     expect(screen.getByText('react')).toBeInTheDocument();
     expect(screen.getByText('nextjs')).toBeInTheDocument();
+
+    // Unselected tags should be visible right away without needing focus or dropdown scroll
+    expect(screen.getByText('daily')).toBeInTheDocument();
+    expect(screen.getByText('typescript')).toBeInTheDocument();
+    expect(screen.getByText('tailwind')).toBeInTheDocument();
   });
 
-  it('adds a new tag on Enter key', () => {
+  it('prioritizes matching existing tag over Create on Enter (e.g. typing "d" + Enter selects "daily", not "d")', () => {
     render(<TagInput {...defaultProps} />);
     const input = screen.getByRole('textbox');
-    
+
+    fireEvent.change(input, { target: { value: 'd' } });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+
+    expect(defaultProps.onChange).toHaveBeenCalledWith(['react', 'nextjs', 'daily']);
+  });
+
+  it('allows navigating with ArrowDown to select second match or Create option', () => {
+    render(<TagInput {...defaultProps} />);
+    const input = screen.getByRole('textbox');
+
+    // Matches for "d": 0 -> "daily", 1 -> "Dylan", 2 -> Create "d"
+    fireEvent.change(input, { target: { value: 'd' } });
+    fireEvent.keyDown(input, { key: 'ArrowDown', code: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+
+    expect(defaultProps.onChange).toHaveBeenCalledWith(['react', 'nextjs', 'Dylan']);
+  });
+
+  it('allows creating a brand-new tag on Enter when no existing tag matches', () => {
+    render(<TagInput {...defaultProps} />);
+    const input = screen.getByRole('textbox');
+
     fireEvent.change(input, { target: { value: 'vue' } });
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
 
     expect(defaultProps.onChange).toHaveBeenCalledWith(['react', 'nextjs', 'vue']);
   });
 
-  it('removes a tag when delete icon is clicked', () => {
+  it('removes a selected tag when its delete icon is clicked', () => {
     render(<TagInput {...defaultProps} />);
-    const removeButtons = screen.getAllByRole('button');
-    fireEvent.click(removeButtons[0]);
+    const removeReactBtn = screen.getByRole('button', { name: 'Remove tag react' });
+    fireEvent.click(removeReactBtn);
 
     expect(defaultProps.onChange).toHaveBeenCalledWith(['nextjs']);
   });
@@ -46,20 +73,8 @@ describe('TagInput', () => {
     expect(defaultProps.onChange).toHaveBeenCalledWith(['react']);
   });
 
-  it('shows suggestions on focus', () => {
+  it('adds tag with a single click on a quick-pick suggestion pill', () => {
     render(<TagInput {...defaultProps} />);
-    const input = screen.getByRole('textbox');
-    
-    fireEvent.focus(input);
-    expect(screen.getByText('typescript')).toBeInTheDocument();
-    expect(screen.getByText('tailwind')).toBeInTheDocument();
-  });
-
-  it('adds tag when clicking a suggestion', () => {
-    render(<TagInput {...defaultProps} />);
-    const input = screen.getByRole('textbox');
-    
-    fireEvent.focus(input);
     const suggestion = screen.getByText('typescript');
     fireEvent.mouseDown(suggestion);
 
@@ -78,10 +93,10 @@ describe('TagInput', () => {
     const input = screen.getByRole('textbox');
     expect(input).toHaveAttribute('form', 'tag-input-no-submit');
 
-    fireEvent.change(input, { target: { value: 'Daily' } });
+    fireEvent.change(input, { target: { value: 'NewTag' } });
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
 
-    expect(defaultProps.onChange).toHaveBeenCalledWith(['react', 'nextjs', 'Daily']);
+    expect(defaultProps.onChange).toHaveBeenCalledWith(['react', 'nextjs', 'NewTag']);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });

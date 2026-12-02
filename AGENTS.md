@@ -18,8 +18,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
   - `TTSButton.tsx` : 音声読み上げボタン。
   - `PasteButton.tsx` : クリップボードからのペーストを容易にし、完了時にチェックマークへと変わるマイクロインタラクション付きのボタン。
   - `WordEditModal.tsx` : 単語・フレーズ・メモ・タグを編集するためのモーダル。
-  - `TagInput.tsx` : チップ形式でタグの入力・サジェスト・追加・削除を行える共通インプット（親フォームのEnter暗黙送信を防ぐため `form="tag-input-no-submit"` を付与）。
-  - `QuickAddFAB.tsx` : Multi Magic（Magic Note Dump）に一本化された単語追加モーダルと右下のフローティング `+` ボタン。アプリ初期表示時に自動オープンする。
+  - `TagInput.tsx` : 使用頻度順の未選択タグを常時クイック選択ピルでインライン表示し、入力時は前方一致優先で絞り込み・矢印キー＆Enter選択・新規作成ができる共通インプット（浮遊ドロップダウンによるモーダル見切れやフッター隠れを防止）。
+  - `QuickAddFAB.tsx` : Multi Magic（Magic Note Dump）に一本化された単語追加モーダルと右下のフローティング `+` ボタン。固定ヘッダー・オートグロウ＋`.custom-scrollbar` ボディ・固定フッター（`⌘+Enter` 送信対応）の3分割構造で、アプリ初期表示時に自動オープンする。
   - `SortableWordItem.tsx` : Library画面の単語カード。上部（ハンドル・チェック・単語・TTS・品詞）、中部（単語左端揃えのメモ）、下部フッター行（左: 折り返し対応タグ一覧 / 右: アクションアイコン群）のスマホ最適化レイアウト。
 - **グローバルスタイル・デザインルール**: `src/app/globals.css`
   - 色の定義（CSS変数）、共通のボタンスタイル（`.cute-btn`など）、フォント設定などが一元管理されています。
@@ -44,6 +44,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **カード/コンテナ**: `.cute-card`
 - **入力フォーム**: `.cute-input`
 - **チェックボックス**: `.cute-checkbox`
+- **スクロールバー**: `.custom-scrollbar`（モーダル内ボディや長文テキストエリア用スリムスクロールバー）
 - **アイコン**: `Material Symbols Rounded` を使用（絵文字の直接使用は避ける）
 
 ## 3. 開発フロー

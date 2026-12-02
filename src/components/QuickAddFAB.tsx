@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { addWord } from '@/app/actions/words';
 import { useStore } from '@/contexts/StoreContext';
 import PasteButton from '@/components/PasteButton';
@@ -26,8 +26,18 @@ export default function QuickAddFAB() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isInitialMount = useRef(true);
 
-  // Derive unique existing tags from the store
-  const availableTags = Array.from(new Set(words.flatMap(w => w.tags || [])));
+  // Sort existing tags by usage frequency (most frequently used first)
+  const availableTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const w of words || []) {
+      for (const t of w.tags || []) {
+        counts.set(t, (counts.get(t) || 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([tag]) => tag);
+  }, [words]);
 
   useEffect(() => {
     if (isInitialMount.current) {
@@ -44,16 +54,13 @@ export default function QuickAddFAB() {
     }
   }, [isOpen]);
 
+  // Auto-grow textarea smoothly up to CSS max-height, then scroll cleanly with visible scrollbar
   useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting) {
-        setIsOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isSubmitting]);
+    const el = textareaRef.current;
+    if (!el || !isOpen) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [multiText, isOpen]);
 
   const handleClose = () => {
     if (isSubmitting) return;
@@ -141,6 +148,20 @@ export default function QuickAddFAB() {
     }
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        setIsOpen(false);
+      } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !isSubmitting && multiText.trim()) {
+        e.preventDefault();
+        handleSubmitMulti();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isSubmitting, multiText, newTags]);
+
   if (!isOpen) {
     return (
       <button
@@ -157,7 +178,7 @@ export default function QuickAddFAB() {
   return (
     <div
       data-testid="quick-add-backdrop"
-      className="fixed inset-x-0 top-[60px] bottom-0 bg-black/15 z-40 flex items-start justify-center px-4 pb-4 pt-14 sm:p-6 sm:pt-20"
+      className="fixed inset-x-0 top-[60px] bottom-0 bg-black/15 z-40 flex items-start sm:items-center justify-center px-4 pt-6 pb-4 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
@@ -166,9 +187,10 @@ export default function QuickAddFAB() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-add-modal-title"
-        className="bg-background w-full max-w-lg rounded-[24px] shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 duration-200 max-h-[calc(100dvh-132px)] flex flex-col relative"
+        className="bg-background w-full max-w-xl rounded-[24px] shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 duration-200 max-h-[calc(100dvh-96px)] flex flex-col relative overflow-hidden"
       >
-        <div className="flex justify-between items-center px-5 py-3.5 border-b border-black/5 shrink-0 bg-white/70 backdrop-blur-md rounded-t-[24px]">
+        {/* Pinned Header */}
+        <div className="flex justify-between items-center px-5 sm:px-6 py-3.5 border-b border-black/5 shrink-0 bg-white/70 backdrop-blur-md">
           <div className="flex items-center gap-2">
             <span className="material-symbols-rounded text-primary text-[22px] w-[22px] h-[22px] overflow-hidden inline-flex items-center justify-center shrink-0">auto_awesome</span>
             <h2 id="quick-add-modal-title" className="text-base font-extrabold text-foreground whitespace-nowrap">
@@ -186,43 +208,54 @@ export default function QuickAddFAB() {
           </button>
         </div>
 
-        <div className="p-5 sm:p-6 overflow-y-auto flex-1 flex flex-col">
-          <form onSubmit={(e) => e.preventDefault()} className="flex-1 flex flex-col">
-            <div className="space-y-4">
-              <div className="flex flex-col">
-                <div className="flex justify-between items-center mb-1.5">
-                  <label htmlFor="magic-note-dump" className="block text-sm font-bold text-foreground/80">
-                    Magic Note Dump
-                  </label>
-                  <PasteButton onPaste={(text) => setMultiText(text)} />
-                </div>
-                <textarea
-                  id="magic-note-dump"
-                  ref={textareaRef}
-                  value={multiText}
-                  onChange={(e) => setMultiText(e.target.value)}
-                  placeholder="Enter a word, phrase, or dump multiple notes..."
-                  className="cute-input w-full resize-none h-32 sm:h-40 px-4 py-3"
-                  required
-                  disabled={isSubmitting}
-                />
+        {/* Scrollable Body */}
+        <form onSubmit={(e) => e.preventDefault()} className="flex-1 min-h-0 flex flex-col">
+          <div className="p-5 sm:px-6 sm:py-5 overflow-y-auto custom-scrollbar flex-1 min-h-0 space-y-4">
+            <div className="flex flex-col">
+              <div className="flex justify-between items-center mb-1.5">
+                <label htmlFor="magic-note-dump" className="block text-sm font-bold text-foreground/80">
+                  Magic Note Dump
+                </label>
+                <PasteButton onPaste={(text) => setMultiText(text)} />
               </div>
-              <div>
-                <label className="block text-sm font-bold text-foreground/80 mb-1.5">Tags to Apply</label>
-                <TagInput
-                  tags={newTags}
-                  onChange={setNewTags}
-                  availableTags={availableTags}
-                  disabled={isSubmitting}
-                />
-              </div>
+              <textarea
+                id="magic-note-dump"
+                ref={textareaRef}
+                value={multiText}
+                onChange={(e) => setMultiText(e.target.value)}
+                placeholder="Enter a word, phrase, or dump multiple notes..."
+                className="cute-input custom-scrollbar w-full resize-y min-h-[140px] sm:min-h-[170px] max-h-[38vh] px-4 py-3 leading-relaxed"
+                required
+                disabled={isSubmitting}
+              />
             </div>
 
-            <div className="pt-4 flex justify-end gap-3 items-center shrink-0">
+            <div>
+              <div className="flex justify-between items-baseline mb-1.5">
+                <label className="block text-sm font-bold text-foreground/80">Tags to Apply</label>
+                <span className="text-[11px] font-medium text-foreground/45">Click a tag or type &amp; Enter</span>
+              </div>
+              <TagInput
+                tags={newTags}
+                onChange={setNewTags}
+                availableTags={availableTags}
+                disabled={isSubmitting}
+              />
+            </div>
+          </div>
+
+          {/* Pinned Footer (always visible, never scrolled out or covered) */}
+          <div className="px-5 sm:px-6 py-3.5 border-t border-black/5 bg-white/60 backdrop-blur-md shrink-0 flex items-center justify-between gap-3">
+            <span className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-foreground/40 select-none">
+              <kbd className="px-1.5 py-0.5 bg-black/5 rounded text-[11px]">⌘</kbd>
+              <span>+</span>
+              <kbd className="px-1.5 py-0.5 bg-black/5 rounded text-[11px]">Enter</kbd>
+            </span>
+            <div className="flex justify-end gap-3 items-center ml-auto">
               <button
                 type="button"
                 onClick={handleClose}
-                className="text-sm font-bold text-foreground/50 hover:text-foreground px-4 py-2 transition-colors"
+                className="text-sm font-bold text-foreground/55 hover:text-foreground px-4 py-2 transition-colors"
                 disabled={isSubmitting}
               >
                 Cancel
@@ -243,8 +276,8 @@ export default function QuickAddFAB() {
                 )}
               </button>
             </div>
-          </form>
-        </div>
+          </div>
+        </form>
       </div>
     </div>
   );

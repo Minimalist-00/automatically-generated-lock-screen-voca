@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, KeyboardEvent } from 'react';
+import React, { useState, useRef, useMemo, KeyboardEvent } from 'react';
 
 interface TagInputProps {
   tags: string[];
@@ -7,18 +7,68 @@ interface TagInputProps {
   disabled?: boolean;
 }
 
+type TagOption =
+  | { type: 'existing'; value: string }
+  | { type: 'create'; value: string };
+
 export default function TagInput({ tags, onChange, availableTags, disabled = false }: TagInputProps) {
   const [input, setInput] = useState('');
   const [isFocused, setIsFocused] = useState(false);
+  const [activeIndex, setActiveIndex] = useState<number>(-1);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const trimmed = input.trim();
+
+  // Build smart ordered options:
+  // 1. Existing tags starting with input (preserves caller's frequency sort)
+  // 2. Existing tags containing input
+  // 3. "Create ..." option at the end if input is non-empty and not an exact match
+  const options: TagOption[] = useMemo(() => {
+    const unselected = availableTags.filter(t => !tags.includes(t));
+    if (!trimmed) {
+      return unselected.map(value => ({ type: 'existing', value }));
+    }
+
+    const lower = trimmed.toLowerCase();
+    const startsWithMatches = unselected.filter(t => t.toLowerCase().startsWith(lower));
+    const substringMatches = unselected.filter(
+      t => !t.toLowerCase().startsWith(lower) && t.toLowerCase().includes(lower)
+    );
+
+    const result: TagOption[] = [
+      ...startsWithMatches.map(value => ({ type: 'existing' as const, value })),
+      ...substringMatches.map(value => ({ type: 'existing' as const, value })),
+    ];
+
+    const exactExists =
+      tags.some(t => t.toLowerCase() === lower) ||
+      availableTags.some(t => t.toLowerCase() === lower);
+
+    if (!exactExists) {
+      result.push({ type: 'create', value: trimmed });
+    }
+
+    return result;
+  }, [availableTags, tags, trimmed]);
+
+  // When typing, default highlight to the 1st option (index 0) so pressing Enter picks the best match
+  const effectiveActiveIndex =
+    options.length === 0
+      ? -1
+      : activeIndex >= 0 && activeIndex < options.length
+        ? activeIndex
+        : trimmed
+          ? 0
+          : -1;
+
   const handleAddTag = (tagToAdd: string) => {
-    const trimmed = tagToAdd.trim();
-    if (trimmed && !tags.includes(trimmed)) {
-      onChange([...tags, trimmed]);
+    const clean = tagToAdd.trim();
+    if (clean && !tags.includes(clean)) {
+      onChange([...tags, clean]);
     }
     setInput('');
-    inputRef.current?.focus();
+    setActiveIndex(-1);
+    inputRef.current?.focus({ preventScroll: true });
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
@@ -26,56 +76,66 @@ export default function TagInput({ tags, onChange, availableTags, disabled = fal
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
+    // Allow Cmd+Enter / Ctrl+Enter to bubble up so parent modal can submit
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      return;
+    }
+
+    if (e.key === 'Enter' || e.key === ',') {
+      if (e.key === ',' && !trimmed) return;
       e.preventDefault();
       e.stopPropagation();
-      if (!e.nativeEvent.isComposing) {
-        handleAddTag(input);
+      if (e.nativeEvent.isComposing) return;
+
+      if (effectiveActiveIndex >= 0 && options[effectiveActiveIndex]) {
+        handleAddTag(options[effectiveActiveIndex].value);
+      } else if (trimmed) {
+        // Case-insensitive match reuse if already in availableTags
+        const matchedExisting = availableTags.find(t => t.toLowerCase() === trimmed.toLowerCase());
+        handleAddTag(matchedExisting || trimmed);
       }
+    } else if (e.key === 'ArrowDown' || (e.key === 'ArrowRight' && (input === '' || inputRef.current?.selectionStart === input.length))) {
+      if (options.length === 0) return;
+      e.preventDefault();
+      const next = effectiveActiveIndex < 0 ? 0 : (effectiveActiveIndex + 1) % options.length;
+      setActiveIndex(next);
+    } else if (e.key === 'ArrowUp' || (e.key === 'ArrowLeft' && input === '' && effectiveActiveIndex >= 0)) {
+      if (options.length === 0) return;
+      e.preventDefault();
+      const prev = effectiveActiveIndex <= 0 ? options.length - 1 : effectiveActiveIndex - 1;
+      setActiveIndex(prev);
+    } else if (e.key === 'Escape' && (input || activeIndex >= 0)) {
+      e.stopPropagation();
+      setInput('');
+      setActiveIndex(-1);
     } else if (e.key === 'Backspace' && input === '' && tags.length > 0) {
       handleRemoveTag(tags[tags.length - 1]);
     }
   };
 
-  // Filter available tags: exclude already selected, match input text
-  const suggestions = availableTags.filter(t => 
-    !tags.includes(t) && t.toLowerCase().includes(input.toLowerCase())
-  );
-
-  // Close suggestions if clicked outside
-  const containerRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsFocused(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   return (
-    <div ref={containerRef} className="relative">
-      <div 
-        className={`cute-input min-h-[48px] w-full p-2 flex flex-wrap gap-2 items-center cursor-text transition-colors ${
+    <div className="space-y-2">
+      <div
+        className={`cute-input min-h-[46px] w-full px-3 py-1.5 flex flex-wrap gap-1.5 items-center cursor-text transition-colors ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${isFocused ? 'ring-2 ring-primary/20 border-primary' : ''}`}
-        onClick={() => !disabled && inputRef.current?.focus()}
+        onClick={() => !disabled && inputRef.current?.focus({ preventScroll: true })}
       >
         {tags.map(tag => (
-          <span 
-            key={tag} 
-            className="flex items-center gap-1 bg-primary/10 text-primary px-2.5 py-1 rounded-lg text-sm font-bold"
+          <span
+            key={tag}
+            className="inline-flex items-center gap-1 bg-primary/15 text-foreground px-2.5 py-1 rounded-full text-xs font-bold border border-primary/30"
           >
-            {tag}
+            <span>{tag}</span>
             {!disabled && (
               <button
                 type="button"
+                aria-label={`Remove tag ${tag}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   handleRemoveTag(tag);
                 }}
-                className="hover:text-primary-hover flex items-center justify-center rounded-full w-4 h-4 transition-colors"
+                className="text-foreground/50 hover:text-foreground hover:bg-black/5 flex items-center justify-center rounded-full w-4 h-4 transition-colors"
               >
                 <span className="material-symbols-rounded text-[14px]">close</span>
               </button>
@@ -89,51 +149,74 @@ export default function TagInput({ tags, onChange, availableTags, disabled = fal
           value={input}
           onChange={(e) => {
             setInput(e.target.value);
-            setIsFocused(true);
+            setActiveIndex(0);
           }}
           onKeyDown={handleKeyDown}
           onFocus={() => setIsFocused(true)}
+          onBlur={() => {
+            setIsFocused(false);
+            setActiveIndex(-1);
+          }}
           disabled={disabled}
-          placeholder={tags.length === 0 ? "Add tags..." : ""}
-          className="flex-1 min-w-[120px] bg-transparent outline-none text-foreground placeholder:text-foreground/30 py-1 font-bold"
+          placeholder={tags.length === 0 ? 'Search or create tag...' : 'Add another...'}
+          className="flex-1 min-w-[130px] bg-transparent outline-none text-sm text-foreground placeholder:text-foreground/35 py-1 font-bold"
         />
       </div>
 
-      {/* Suggestions Dropdown */}
-      {isFocused && !disabled && (input.trim() || suggestions.length > 0) && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-black/5 overflow-hidden z-50 max-h-48 overflow-y-auto">
-          {input.trim() && !tags.includes(input.trim()) && !availableTags.includes(input.trim()) && (
-            <button
-              type="button"
-              className="w-full text-left px-4 py-3 hover:bg-black/5 flex items-center gap-2 border-b border-black/5"
-              onMouseDown={(e) => {
-                e.preventDefault(); // prevent input blur
-                handleAddTag(input);
-              }}
-            >
-              <span className="material-symbols-rounded text-[20px] text-primary">add_circle</span>
-              <span className="font-bold text-foreground">Create "{input.trim()}"</span>
-            </button>
-          )}
-          {suggestions.map(tag => (
-            <button
-              key={tag}
-              type="button"
-              className="w-full text-left px-4 py-2.5 hover:bg-black/5 flex items-center gap-2 text-foreground/80 font-bold transition-colors"
-              onMouseDown={(e) => {
-                e.preventDefault(); // prevent input blur
-                handleAddTag(tag);
-              }}
-            >
-              <span className="material-symbols-rounded text-[20px] text-foreground/30">sell</span>
-              {tag}
-            </button>
-          ))}
-          {suggestions.length === 0 && !input.trim() && (
-            <div className="px-4 py-3 text-sm text-foreground/40 text-center font-bold">
-              No existing tags available
-            </div>
-          )}
+      {/* Inline Quick-Pick & Filtered Tag Pills (never clipped by modal, never covers footer buttons) */}
+      {!disabled && options.length > 0 && (
+        <div
+          data-testid="tag-suggestions"
+          className="flex flex-wrap items-center gap-1.5 max-h-28 overflow-y-auto custom-scrollbar py-0.5"
+        >
+          {options.map((opt, idx) => {
+            const isActive = idx === effectiveActiveIndex;
+            if (opt.type === 'create') {
+              return (
+                <button
+                  key={`create-${opt.value}`}
+                  type="button"
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleAddTag(opt.value);
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-sm'
+                      : 'bg-white/80 hover:bg-[var(--primary)]/10 text-[var(--primary-hover)] border-dashed border-[var(--primary)]/70'
+                  }`}
+                >
+                  <span className="text-xs leading-none font-extrabold">+</span>
+                  <span>Create &quot;{opt.value}&quot;</span>
+                  {isActive && <span className="text-[10px] opacity-90 ml-0.5">↵</span>}
+                </button>
+              );
+            }
+
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onMouseEnter={() => {
+                  if (trimmed) setActiveIndex(idx);
+                }}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  handleAddTag(opt.value);
+                }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-sm'
+                    : 'bg-white/80 hover:bg-[var(--secondary)]/70 text-foreground/80 border-[var(--secondary)] hover:border-[var(--primary)]/60'
+                }`}
+              >
+                <span className="text-[11px] opacity-70 leading-none">+</span>
+                <span>{opt.value}</span>
+                {isActive && <span className="text-[10px] opacity-90 ml-0.5">↵</span>}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
