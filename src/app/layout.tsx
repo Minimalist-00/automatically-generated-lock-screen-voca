@@ -53,7 +53,7 @@ export default async function RootLayout({
       <head>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
       </head>
-      <body style={styleVariables} className="min-h-dvh flex flex-col text-[var(--foreground)] selection:bg-[#92D0C6]/30 bg-[var(--background)] overflow-x-hidden">
+      <body style={styleVariables} className="min-h-dvh flex flex-col text-[var(--foreground)] selection:bg-[#92D0C6]/30 bg-[var(--background)] overflow-x-clip">
         <ThemeProvider initialTheme={initialTheme}>
           <StoreProvider>
             <Toaster position="top-center" />

@@ -26,6 +26,7 @@ describe('QuickAddFAB', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    window.scrollTo = jest.fn();
     (useStore as jest.Mock).mockReturnValue({
       words: [
         { id: 'existing-1', word: 'existing', tags: ['TOEIC'], memo: '既存の' },

@@ -7,6 +7,16 @@ import PasteButton from '@/components/PasteButton';
 import TagInput from '@/components/TagInput';
 import { toast } from 'sonner';
 
+function safeScrollToTop(behavior: ScrollBehavior = 'instant') {
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior });
+    } catch {
+      // ignore in non-browser test environments (jsdom)
+    }
+  }
+}
+
 export default function QuickAddFAB() {
   const { words, setWords } = useStore();
   const [isOpen, setIsOpen] = useState(true);
@@ -14,13 +24,23 @@ export default function QuickAddFAB() {
   const [multiText, setMultiText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const isInitialMount = useRef(true);
 
   // Derive unique existing tags from the store
   const availableTags = Array.from(new Set(words.flatMap(w => w.tags || [])));
 
   useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      safeScrollToTop('instant');
+    }
     if (isOpen) {
-      textareaRef.current?.focus();
+      textareaRef.current?.focus({ preventScroll: true });
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prevOverflow;
+      };
     }
   }, [isOpen]);
 
@@ -65,6 +85,7 @@ export default function QuickAddFAB() {
       setIsOpen(false);
       setMultiText('');
       setNewTags([]);
+      safeScrollToTop('smooth');
 
       const parsedWords = data.parsedWords;
       const existingSet = new Set(words.map(w => w.word.trim().toLowerCase()));
@@ -136,7 +157,7 @@ export default function QuickAddFAB() {
   return (
     <div
       data-testid="quick-add-backdrop"
-      className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-start pt-12 sm:pt-0 sm:items-center justify-center p-4 sm:p-6"
+      className="fixed inset-x-0 top-[60px] bottom-0 bg-black/15 z-40 flex items-start justify-center px-4 pb-4 pt-14 sm:p-6 sm:pt-20"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
@@ -145,9 +166,9 @@ export default function QuickAddFAB() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-add-modal-title"
-        className="bg-background w-full max-w-lg rounded-[24px] shadow-xl overflow-hidden animate-in slide-in-from-top-10 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200 h-[600px] max-h-[85vh] flex flex-col relative"
+        className="bg-background w-full max-w-lg rounded-[24px] shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 duration-200 max-h-[calc(100dvh-132px)] flex flex-col relative"
       >
-        <div className="flex justify-between items-center px-5 py-4 border-b border-black/5 shrink-0 bg-white/60 backdrop-blur-md">
+        <div className="flex justify-between items-center px-5 py-3.5 border-b border-black/5 shrink-0 bg-white/70 backdrop-blur-md rounded-t-[24px]">
           <div className="flex items-center gap-2">
             <span className="material-symbols-rounded text-primary text-[22px] w-[22px] h-[22px] overflow-hidden inline-flex items-center justify-center shrink-0">auto_awesome</span>
             <h2 id="quick-add-modal-title" className="text-base font-extrabold text-foreground whitespace-nowrap">
@@ -167,8 +188,8 @@ export default function QuickAddFAB() {
 
         <div className="p-5 sm:p-6 overflow-y-auto flex-1 flex flex-col">
           <form onSubmit={(e) => e.preventDefault()} className="flex-1 flex flex-col">
-            <div className="flex-1 flex flex-col space-y-4">
-              <div className="flex-1 flex flex-col">
+            <div className="space-y-4">
+              <div className="flex flex-col">
                 <div className="flex justify-between items-center mb-1.5">
                   <label htmlFor="magic-note-dump" className="block text-sm font-bold text-foreground/80">
                     Magic Note Dump
@@ -181,9 +202,8 @@ export default function QuickAddFAB() {
                   value={multiText}
                   onChange={(e) => setMultiText(e.target.value)}
                   placeholder="Enter a word, phrase, or dump multiple notes..."
-                  className="cute-input w-full resize-none flex-1 px-4 py-3 min-h-[150px]"
+                  className="cute-input w-full resize-none h-32 sm:h-40 px-4 py-3"
                   required
-                  autoFocus
                   disabled={isSubmitting}
                 />
               </div>
@@ -198,7 +218,7 @@ export default function QuickAddFAB() {
               </div>
             </div>
 
-            <div className="pt-4 flex justify-end gap-3 items-center mt-auto shrink-0">
+            <div className="pt-4 flex justify-end gap-3 items-center shrink-0">
               <button
                 type="button"
                 onClick={handleClose}

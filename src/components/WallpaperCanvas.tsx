@@ -27,20 +27,22 @@ export default function WallpaperCanvas({ words, wallpaperUrl, goalDeadline, goa
     !!url && !url.startsWith('#') && !url.startsWith('rgb') && !url.startsWith('hsl');
 
   const handleDownload = async () => {
-    if (words.length === 0) return;
-    if (!rendererRef.current) return;
+    if (words.length === 0 || isGenerating) return;
     setIsGenerating(true);
+    setHideBackground(true);
 
     try {
-      // フォントの読み込みを確実に待つ
+      // 非表示レンダラーのマウントとフォント読み込みを確実に待つ
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await new Promise((resolve) => setTimeout(resolve, 100));
       await document.fonts.ready;
+
+      if (!rendererRef.current) {
+        throw new Error('Wallpaper renderer failed to mount');
+      }
 
       // 1. html-to-image で iOS Safari が巨大な DataURL を SVG に埋め込んで描画できず真っ暗になるバグを回避するため、
       // プレビュー用の Canvas では背景を透明（または除外）にして、前景（テキスト・カード等）のみをキャプチャする。
-      setHideBackground(true);
-      // Reactの再レンダリングを待つ
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
       const fgBlob = await toBlob(rendererRef.current, {
         width: 1242,
         height: 2688,
@@ -188,26 +190,32 @@ export default function WallpaperCanvas({ words, wallpaperUrl, goalDeadline, goa
 
   return (
     <div className="w-full space-y-4">
-      {/* 非表示の実寸レンダラー (html-to-image キャプチャ用) */}
-      <div
-        style={{
-          position: 'absolute',
-          left: '-99999px',
-          top: 0,
-          pointerEvents: 'none',
-          opacity: 0,
-        }}
-        aria-hidden="true"
-      >
-        <WallpaperRenderer
-          ref={rendererRef}
-          words={words}
-          wallpaperUrl={wallpaperUrl}
-          goalDeadline={goalDeadline}
-          goalFocus={goalFocus}
-          hideBackground={hideBackground}
-        />
-      </div>
+      {/* 非表示の実寸レンダラー: 生成中のみ fixed + 0x0 コンテナ内にマウントし、通常時の余計な縦スクロールを完全に排除 */}
+      {isGenerating && (
+        <div
+          data-testid="offscreen-wallpaper-wrapper"
+          style={{
+            position: 'fixed',
+            left: '-99999px',
+            top: 0,
+            width: 0,
+            height: 0,
+            overflow: 'hidden',
+            pointerEvents: 'none',
+            opacity: 0,
+          }}
+          aria-hidden="true"
+        >
+          <WallpaperRenderer
+            ref={rendererRef}
+            words={words}
+            wallpaperUrl={wallpaperUrl}
+            goalDeadline={goalDeadline}
+            goalFocus={goalFocus}
+            hideBackground={hideBackground}
+          />
+        </div>
+      )}
 
       {/* ダウンロードボタン */}
       <button

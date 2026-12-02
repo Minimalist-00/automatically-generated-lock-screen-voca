@@ -128,7 +128,7 @@ export default function WordsPage() {
   };
 
   return (
-    <div className="min-h-screen pb-32">
+    <div className="pb-20">
       <div>
         <PageHeader title="Library" icon="book" />
       </div>

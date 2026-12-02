@@ -108,6 +108,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **選択状態などの強調に薄い背景色（`bg-primary/5`等）を使うこと**
   - アプリ全体の背景色（`--background`）が既に色味を持っている場合、薄い背景色を重ねると同化してしまい視認性が下がります（例：緑背景に薄い緑背景を重ねるなど）。
   - 代わりに、枠線（`ring-2 ring-primary/60` など）やシャドウを使ってモダンに状態を表現してください。
+- **オフスクリーン要素（壁紙レンダラー等）を `position: absolute` で常時マウントすること**
+  - `WallpaperRenderer`（高さ 2688px）のような巨大なキャプチャ用要素を `position: absolute` で常時配置すると、ページの縦スクロール領域（`scrollHeight`）が巨大に膨張し、何もない下部空間までスクロールできてしまいます。生成実行中のみ `position: fixed` + `0x0 overflow:hidden` コンテナ内に一時マウントしてください。
+- **`body` に `overflow-x-hidden` を指定すること**
+  - `body` に `overflow-x-hidden` を付けるとスクロールコンテナ化され、`Navigation` の `sticky top-0` が効かなくなってスクロール時にヘッダーが消えてしまいます。横はみ出し防止には必ず `overflow-x-clip` を使用してください。
 
 ## 8. 自動テストとテスト駆動開発 (TDD) の徹底ルール
 
