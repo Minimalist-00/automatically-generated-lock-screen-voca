@@ -73,12 +73,17 @@ describe('TagInput', () => {
     expect(defaultProps.onChange).toHaveBeenCalledWith(['react']);
   });
 
-  it('adds tag with a single click on a quick-pick suggestion pill', () => {
+  it('adds tag with a single click on a quick-pick suggestion pill without focusing the text input', () => {
     render(<TagInput {...defaultProps} />);
+    const input = screen.getByRole('textbox');
+    expect(input).not.toHaveFocus();
+
     const suggestion = screen.getByText('typescript');
     fireEvent.mouseDown(suggestion);
 
     expect(defaultProps.onChange).toHaveBeenCalledWith(['react', 'nextjs', 'typescript']);
+    // Clicking a suggestion pill must NOT focus the text input (prevents mobile keyboard pop-up)
+    expect(input).not.toHaveFocus();
   });
 
   it('detaches input from parent form implicit submission so Enter adds tags without submitting the form', () => {

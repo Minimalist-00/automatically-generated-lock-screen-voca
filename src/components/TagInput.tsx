@@ -68,7 +68,6 @@ export default function TagInput({ tags, onChange, availableTags, disabled = fal
     }
     setInput('');
     setActiveIndex(-1);
-    inputRef.current?.focus({ preventScroll: true });
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
@@ -124,6 +123,7 @@ export default function TagInput({ tags, onChange, availableTags, disabled = fal
         {tags.map(tag => (
           <span
             key={tag}
+            onClick={(e) => e.stopPropagation()}
             className="inline-flex items-center gap-1 bg-primary/15 text-foreground px-2.5 py-1 rounded-full text-xs font-bold border border-primary/30"
           >
             <span>{tag}</span>
