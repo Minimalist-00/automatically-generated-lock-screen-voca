@@ -8,6 +8,7 @@ import { useStore } from '@/contexts/StoreContext';
 import { DragDropContext, Droppable, DropResult } from '@hello-pangea/dnd';
 import SortableWordItem from '@/components/SortableWordItem';
 import WordEditModal from '@/components/WordEditModal';
+import Spinner from '@/components/Spinner';
 import { toast } from 'sonner';
 import { Word } from '@/types';
 
@@ -189,7 +190,7 @@ export default function WordsPage() {
 
         {loading ? (
           <div className="flex justify-center items-center py-20 text-primary bg-white/50 backdrop-blur-sm rounded-2xl min-h-[50vh] shadow-sm">
-            <span className="material-symbols-rounded animate-spin text-4xl">progress_activity</span>
+            <Spinner className="w-9 h-9" strokeWidth={2.75} label="Loading words" />
           </div>
         ) : displayWords.length === 0 ? (
           <div className="text-center py-20 bg-white/50 backdrop-blur-sm rounded-2xl shadow-sm min-h-[50vh]">

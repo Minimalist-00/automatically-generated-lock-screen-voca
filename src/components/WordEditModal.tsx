@@ -4,6 +4,7 @@ import { useStore } from '@/contexts/StoreContext';
 import { Word } from '@/types';
 import PasteButton from '@/components/PasteButton';
 import TagInput from '@/components/TagInput';
+import Spinner from '@/components/Spinner';
 import { toast } from 'sonner';
 
 interface WordEditModalProps {
@@ -149,7 +150,10 @@ export default function WordEditModal({ word, isOpen, onClose }: WordEditModalPr
               disabled={isSubmitting || !editWord.trim()}
             >
               {isSubmitting ? (
-                <span className="material-symbols-rounded animate-spin">progress_activity</span>
+                <>
+                  <Spinner className="w-[18px] h-[18px] mr-2" label="Saving" />
+                  Saving...
+                </>
               ) : (
                 <>
                   <span className="material-symbols-rounded mr-1.5 text-[20px]">save</span>

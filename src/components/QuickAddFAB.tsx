@@ -5,6 +5,7 @@ import { addWord } from '@/app/actions/words';
 import { useStore } from '@/contexts/StoreContext';
 import PasteButton from '@/components/PasteButton';
 import TagInput from '@/components/TagInput';
+import Spinner from '@/components/Spinner';
 import { toast } from 'sonner';
 
 function safeScrollToTop(behavior: ScrollBehavior = 'instant') {
@@ -267,7 +268,10 @@ export default function QuickAddFAB() {
                 disabled={isSubmitting || !multiText.trim()}
               >
                 {isSubmitting ? (
-                  <span className="material-symbols-rounded animate-spin w-5 h-5 overflow-hidden inline-flex items-center justify-center">progress_activity</span>
+                  <>
+                    <Spinner className="w-[18px] h-[18px] mr-2" label="Adding words" />
+                    Adding...
+                  </>
                 ) : (
                   <>
                     <span className="material-symbols-rounded mr-1.5 text-[20px] w-5 h-5 overflow-hidden inline-flex items-center justify-center shrink-0">auto_awesome</span>

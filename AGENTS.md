@@ -21,6 +21,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
   - `TagInput.tsx` : 使用頻度順の未選択タグを常時クイック選択ピルでインライン表示し、入力時は前方一致優先で絞り込み・矢印キー＆Enter選択・新規作成ができる共通インプット（浮遊ドロップダウンによるモーダル見切れやフッター隠れを防止）。
   - `QuickAddFAB.tsx` : Multi Magic（Magic Note Dump）に一本化された単語追加モーダルと右下のフローティング `+` ボタン。固定ヘッダー・オートグロウ＋`.custom-scrollbar` ボディ・固定フッター（`⌘+Enter` 送信対応）の3分割構造で、アプリ初期表示時に自動オープンする。
   - `SortableWordItem.tsx` : Library画面の単語カード。上部（ハンドル・チェック・単語・TTS・品詞）、中部（単語左端揃えのメモ）、下部フッター行（左: 折り返し対応タグ一覧 / 右: アクションアイコン群）のスマホ最適化レイアウト。
+  - `Spinner.tsx` : Material Design 風の滑らかな SVG 円形ローディングスピナー（フォントアイコンの `progress_activity` に `animate-spin` を当てると回転軸がブレるため、ローディング表示には本コンポーネントを使用する）。
 - **グローバルスタイル・デザインルール**: `src/app/globals.css`
   - 色の定義（CSS変数）、共通のボタンスタイル（`.cute-btn`など）、フォント設定などが一元管理されています。
 

@@ -158,6 +158,37 @@ body {
   background-color: rgba(74, 107, 101, 0.45);
 }
 
+/* Material Design 風の滑らかな円形スピナー */
+@keyframes material-spinner-rotate {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes material-spinner-dash {
+  0% {
+    stroke-dasharray: 1, 80;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 44, 80;
+    stroke-dashoffset: -16;
+  }
+  100% {
+    stroke-dasharray: 44, 80;
+    stroke-dashoffset: -62.8;
+  }
+}
+
+.material-spinner {
+  animation: material-spinner-rotate 1.4s linear infinite;
+}
+
+.material-spinner-circle {
+  stroke-linecap: round;
+  animation: material-spinner-dash 1.4s ease-in-out infinite;
+}
+
 .material-symbols-rounded {
   font-family: 'Material Symbols Rounded' !important;
   font-weight: normal;
